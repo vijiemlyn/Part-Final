@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Bill Calculator</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #121212;
+      color: #e0e0e0;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .card {
+      background-color: #1e1e1e;
+      padding: 20px;
+      border-radius: 15px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+    }
+    label {
+      display: block;
+      margin: 12px 0 6px;
+      font-weight: 600;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #333;
+      background-color: #2a2a2a;
+      color: #e0e0e0;
+    }
+    input[type="checkbox"] {
+      width: auto;
+      margin-right: 10px;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 15px;
+      border: none;
+      border-radius: 10px;
+      background-color: #3f51b5;
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #5c6bc0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+    th, td {
+      padding: 10px;
+      border: 1px solid #444;
+      text-align: left;
+    }
+    th {
+      background-color: #2a2a2a;
+    }
+    .ref {
+      color: #9e9e9e;
+      font-size: 0.9em;
+      margin-left: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Bill Calculator</h1>
+
+    <div class="card">
+      <label for="billType">Bill Type:</label>
+      <select id="billType">
+        <option value="part">Part Bill</option>
+        <option value="final">Final Bill</option>
+      </select>
+
+      <label for="contractorType">Contractor Type:</label>
+      <select id="contractorType">
+        <option value="individual">Individual</option>
+        <option value="firm">Firm</option>
+      </select>
+
+      <label for="tv">Total Value of Work Done:</label>
+      <input type="number" id="tv" placeholder="Enter total value">
+
+      <label for="ap">Amount Already Paid:</label>
+      <input type="number" id="ap" placeholder="Enter amount already paid">
+
+      <label for="itIn">IT Deducted (Input):</label>
+      <input type="number" id="itIn" placeholder="Enter IT deducted">
+
+      <label for="gstIn">GST Deducted (Input):</label>
+      <input type="number" id="gstIn" placeholder="Enter GST deducted">
+
+      <label>
+        <input type="checkbox" id="deductGst"> Deduct GST
+      </label>
+
+      <button onclick="calculate()">Calculate</button>
+    </div>
+
+    <div class="card" id="output"></div>
+  </div>
+
+  <script>
+    function roundEven(num) {
+      let n = Math.round(num);
+      return (n % 2 === 0) ? n : n + 1;
+    }
+
+    function calculate() {
+      const billType = document.getElementById("billType").value;
+      const contractorType = document.getElementById("contractorType").value;
+      const TV = parseFloat(document.getElementById("tv").value) || 0;
+      const AP = parseFloat(document.getElementById("ap").value) || 0;
+      const IT_in = parseFloat(document.getElementById("itIn").value) || 0;
+      const GST_in = parseFloat(document.getElementById("gstIn").value) || 0;
+      const deductGst = document.getElementById("deductGst").checked;
+
+      const WHA = Math.round(TV * 0.05);
+      const ITRate = contractorType === "individual" ? 0.01 : 0.02;
+      const IT_raw = (TV / 1.18) * ITRate;
+      const IT_Calc = Math.round(IT_raw - IT_in);
+
+      const GST_raw = (TV / 1.18) * 0.02;
+      const GST_Calc = roundEven(GST_raw - GST_in);
+
+      let tableRows = [];
+      tableRows.push(`<tr><th>Item</th><th>Amount</th></tr>`);
+      tableRows.push(`<tr><td>Total Value of Work Done</td><td>${TV}</td></tr>`);
+
+      let Amt_Now = 0, Net = 0, ECS = 0;
+
+      if (billType === "part") {
+        let Balance = TV - WHA;
+        Amt_Now = Balance - AP;
+        Net = Amt_Now - IT_Calc;
+        ECS = deductGst ? Net - GST_Calc : Net;
+
+        tableRows.push(`<tr><td>D/d WHA 5%</td><td>${WHA}</td></tr>`);
+        tableRows.push(`<tr><td>Balance Payments</td><td>${Balance}</td></tr>`);
+        tableRows.push(`<tr><td>D/d Amount Already Paid</td><td>${AP}</td></tr>`);
+        tableRows.push(`<tr><td>Amount Now to be Paid</td><td>${Amt_Now}</td></tr>`);
+        tableRows.push(`<tr><td>D/d IT</td><td>${IT_Calc} <span class="ref">(${Math.round(IT_raw)} - ${IT_in})</span></td></tr>`);
+        tableRows.push(`<tr><td>Net</td><td>${Net}</td></tr>`);
+      } else {
+        Amt_Now = TV - AP;
+        Net = Amt_Now - IT_Calc - WHA;
+        ECS = deductGst ? Net - GST_Calc : Net;
+        const Total_Deductions = IT_Calc + WHA;
+
+        tableRows.push(`<tr><td>D/d Amount Already Paid</td><td>${AP}</td></tr>`);
+        tableRows.push(`<tr><td>Amount Now to be Paid</td><td>${Amt_Now}</td></tr>`);
+        tableRows.push(`<tr><td>D/d IT</td><td>${IT_Calc} <span class="ref">(${Math.round(IT_raw)} - ${IT_in})</span></td></tr>`);
+        tableRows.push(`<tr><td>D/d WHA 5%</td><td>${WHA}</td></tr>`);
+        tableRows.push(`<tr><td><strong>Total Deductions</strong></td><td><strong>${Total_Deductions}</strong></td></tr>`);
+        tableRows.push(`<tr><td>Net</td><td>${Net}</td></tr>`);
+      }
+
+      if (deductGst) {
+        tableRows.push(`<tr><td>D/d GST</td><td>${GST_Calc} <span class="ref">(${Math.round(GST_raw)} - ${GST_in})</span></td></tr>`);
+      }
+
+      tableRows.push(`<tr><td>ECS</td><td>${ECS}</td></tr>`);
+
+      document.getElementById("output").innerHTML = `<table>${tableRows.join('')}</table>`;
+    }
+  </script>
+</body>
+</html>
